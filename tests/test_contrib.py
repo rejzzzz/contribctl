@@ -81,6 +81,14 @@ class LockTests(Base):
             actions = [json.loads(line)["action"] for line in f]
         self.assertIn("lock.takeover", actions)
 
+    def test_reclaim_with_real_task_renames(self):
+        self.ok("claim", "zed", "--agent", "a1", "--task", "find a bug")
+        self.ok("claim", "zed", "--agent", "a1", "--task", "fix bulk relation")
+        st = self.state()
+        self.assertEqual(list(st["work"]), ["zed-1"])
+        self.assertEqual(st["work"]["zed-1"]["title"], "fix bulk relation")
+        self.assertEqual(st["locks"]["zed"]["task"], "fix bulk relation")
+
     def test_stage_commands_need_the_lock(self):
         self.ok("claim", "zed", "--agent", "a1", "--task", "x")
         self.fails(contrib.EXIT_LOCKED, "prepared", "zed", "--agent", "a2")

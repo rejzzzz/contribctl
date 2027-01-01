@@ -488,6 +488,12 @@ def cmd_claim(args) -> int:
             w = next((x for x in data["work"].values() if x["repo"] == name and x.get("pr") == args.pr), None)
             if not w:
                 raise ContribError(f"no work item for {name} PR #{args.pr}")
+        elif args.task and lock_live(lock) and lock["agent"] == args.agent and \
+                data["work"].get(lock.get("work"), {}).get("stage") == "claimed":
+            # re-claiming with a real task before any progress: rename instead of starting new work
+            w = data["work"][lock["work"]]
+            log("work.rename", name, work=w["id"], old=w.get("title"), title=args.task)
+            w["title"] = args.task
         elif args.task:
             cur = active_work(data, name)
             if cur and cur["stage"] != "pr_open" and cur.get("agent") not in (None, args.agent):
